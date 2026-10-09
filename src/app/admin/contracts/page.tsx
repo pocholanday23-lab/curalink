@@ -2,7 +2,9 @@ import Link from "next/link";
 import { requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { Badge, Card, PageHeader, Table, Td, Th } from "@/components/ui";
-import { formatCurrency, formatDate } from "@/lib/format";
+import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
+import { SendContractButton } from "@/components/admin/send-contract-button";
+import { hasRealEmail } from "@/lib/email/invite";
 import { getRenewalCandidates, quarterOf, todayIso } from "@/lib/contract-renewals";
 import { IssueContractsForm, type RenewalRow } from "@/components/admin/issue-contracts-form";
 
@@ -25,7 +27,8 @@ export default async function ContractsPage() {
         contractEnd: true,
         serviceFeeUsd: true,
         billRatePhp: true,
-        employee: { select: { id: true, name: true, active: true } },
+        sentAt: true,
+        employee: { select: { id: true, name: true, active: true, email: true } },
         client: { select: { name: true } },
       },
     }),
@@ -116,6 +119,7 @@ export default async function ContractsPage() {
                     </Td>
                     <Td>
                       <div className="flex gap-1.5">
+                        {generated && c.sentAt && !signed && <Badge tone="neutral">Sent</Badge>}
                         {generated && !signed && <Badge tone="amber">Awaiting signature</Badge>}
                         {(signed || !generated) && <Badge tone="green">Signed</Badge>}
                         {!running && <Badge>Ended</Badge>}
@@ -123,12 +127,21 @@ export default async function ContractsPage() {
                     </Td>
                     <Td className="text-right">
                       {generated ? (
-                        <Link
-                          href={`/admin/contracts/${c.id}`}
-                          className="text-sm font-medium underline underline-offset-2"
-                        >
-                          Open
-                        </Link>
+                        <span className="flex items-start justify-end gap-3">
+                          <SendContractButton
+                            compact
+                            contractId={c.id}
+                            name={c.employee.name}
+                            email={hasRealEmail(c.employee.email) ? c.employee.email : null}
+                            sentLabel={c.sentAt ? formatDateTime(c.sentAt) : null}
+                          />
+                          <Link
+                            href={`/admin/contracts/${c.id}`}
+                            className="pt-1 text-sm font-medium underline underline-offset-2"
+                          >
+                            Open
+                          </Link>
+                        </span>
                       ) : (
                         <span className="flex justify-end gap-3">
                           <a

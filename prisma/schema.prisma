@@ -51,6 +51,7 @@ enum EmailKind {
   ACCOUNT_INVITE
   PAYSLIP_READY
   ONBOARDING_INVITE
+  CONTRACT
 }
 
 model User {
@@ -179,6 +180,8 @@ model EmployeeContract {
   contractorName    String?
   contractorAddress String?
   sowNotes          String?
+  /** Last time the contract PDF was emailed to the contractor (see EmailLog kind CONTRACT). */
+  sentAt            DateTime?
 
   /** The contract this one renews or amends, if any. */
   previousContractId String?

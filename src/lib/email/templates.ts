@@ -10,7 +10,11 @@ function esc(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function shell(bodyHtml: string, companyName: string): string {
+function shell(
+  bodyHtml: string,
+  companyName: string,
+  footer = `This is an automated message from ${esc(companyName)} HR. Please do not reply to this email.`
+): string {
   return `<!doctype html>
 <html>
   <body style="margin:0;padding:0;background:#f4f5f7;">
@@ -30,7 +34,7 @@ function shell(bodyHtml: string, companyName: string): string {
             </tr>
             <tr>
               <td style="padding:16px 28px;color:#6b7280;font-size:12px;border-top:1px solid #e5e7eb;">
-                This is an automated message from ${esc(companyName)} HR. Please do not reply to this email.
+                ${footer}
               </td>
             </tr>
           </table>
@@ -272,6 +276,49 @@ CuraLink`;
      )}, and we look forward to having you on board with CuraLink!</p>
      <p style="margin:0;">Best regards,<br><strong>Poch Olanday</strong><br>CuraLink</p>`,
     "CuraLink"
+  );
+
+  return { subject, text, html };
+}
+
+/** Issued contract (renewal/amendment) sent to an existing contractor, PDF attached. */
+export function issuedContractEmail(opts: {
+  companyName: string;
+  recipientName: string;
+  periodLabel: string;
+  replyToEmail: string;
+}): BuiltEmail {
+  const { companyName, recipientName, periodLabel, replyToEmail } = opts;
+  const first = recipientName.split(" ")[0] || recipientName;
+  const subject = `Your CuraLink contract for ${periodLabel}`;
+
+  const text = `Hi ${first},
+
+Attached is your Independent Contractor Agreement with ${companyName} for the engagement period ${periodLabel} (PDF).
+
+Please review it, sign it, and reply to this email with a scanned or photographed copy of the signed contract in PDF format, or send it to ${replyToEmail}.
+
+If you have any questions about the contract, just reply to this email.
+
+Thank you, ${first}!
+
+Best regards,
+Poch Olanday
+CuraLink`;
+
+  const html = shell(
+    `<p style="margin:0 0 12px;">Hi ${esc(first)},</p>
+     <p style="margin:0 0 12px;">Attached is your Independent Contractor Agreement with ${esc(
+       companyName
+     )} for the engagement period <strong>${esc(periodLabel)}</strong> (PDF).</p>
+     <p style="margin:0 0 12px;">Please review it, sign it, and reply to this email with a scanned or photographed copy of the signed contract in PDF format, or send it to ${esc(
+       replyToEmail
+     )}.</p>
+     <p style="margin:0 0 16px;">If you have any questions about the contract, just reply to this email.</p>
+     <p style="margin:0 0 16px;">Thank you, ${esc(first)}!</p>
+     <p style="margin:0;">Best regards,<br><strong>Poch Olanday</strong><br>CuraLink</p>`,
+    companyName,
+    `Sent by ${esc(companyName)} HR. Reply to this email with your signed contract.`
   );
 
   return { subject, text, html };

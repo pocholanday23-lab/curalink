@@ -5,6 +5,12 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import type { ContractActionState } from "@/lib/actions/contracts";
+import { getIssuedContractData } from "@/lib/contract";
+import { getCompanySettings } from "@/lib/company";
+import { renderContractPdf } from "@/components/contract-pdf";
+import { emailConfigured, emailFrom, sendEmail } from "@/lib/email/send";
+import { hasRealEmail } from "@/lib/email/invite";
+import { issuedContractEmail } from "@/lib/email/templates";
 
 /**
  * Contracts issued from the app's own template (EmployeeContract.source
@@ -295,6 +301,105 @@ export async function attachSignedCopyAction(
 
   revalidateContractPages(contract.employeeId, contractId);
   return { ok: "Signed copy attached." };
+}
+
+/**
+ * Email an issued contract to the contractor's registered email address,
+ * as a PDF attachment. Logged in EmailLog (kind CONTRACT) either way.
+ */
+export async function sendContractAction(
+  contractId: string,
+  _prev: ContractActionState
+): Promise<ContractActionState> {
+  const admin = await requireUser("ADMIN");
+  if (!emailConfigured()) {
+    return {
+      error:
+        "Email is not configured on the server. Add SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASS to the environment.",
+    };
+  }
+
+  const contract = await prisma.employeeContract.findUnique({
+    where: { id: contractId },
+    select: {
+      id: true,
+      source: true,
+      employeeId: true,
+      fileName: true,
+      contractStart: true,
+      contractEnd: true,
+      employee: { select: { id: true, name: true, email: true } },
+    },
+  });
+  if (!contract || contract.source !== "GENERATED") {
+    return { error: "Contract not found." };
+  }
+  const { employee } = contract;
+  if (!hasRealEmail(employee.email)) {
+    return {
+      error: `${employee.name} has no registered email address. Add one on their profile first.`,
+    };
+  }
+
+  const data = await getIssuedContractData(contract.id);
+  if (!data) return { error: "This contract is missing its start date." };
+
+  const company = await getCompanySettings();
+  const fmt = (d: Date) =>
+    new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(d);
+  const periodLabel = contract.contractEnd
+    ? `${fmt(data.engagementStart)} – ${fmt(contract.contractEnd)}`
+    : `from ${fmt(data.engagementStart)}`;
+  const replyToEmail = emailFrom().match(/<([^>]+)>/)?.[1] ?? emailFrom();
+  const mail = issuedContractEmail({
+    companyName: company.name,
+    recipientName: employee.name,
+    periodLabel,
+    replyToEmail,
+  });
+
+  let status = "SENT";
+  let error: string | undefined;
+  try {
+    const pdf = await renderContractPdf(data);
+    await sendEmail({
+      to: employee.email,
+      replyTo: replyToEmail,
+      subject: mail.subject,
+      text: mail.text,
+      html: mail.html,
+      attachments: [{ filename: contract.fileName, content: pdf, contentType: "application/pdf" }],
+    });
+  } catch (err) {
+    status = "FAILED";
+    error = err instanceof Error ? err.message : String(err);
+    console.error("[contract-email] failed:", err);
+  }
+
+  await prisma.emailLog.create({
+    data: {
+      kind: "CONTRACT",
+      recipientId: employee.id,
+      recipientEmail: employee.email,
+      subject: mail.subject,
+      status,
+      error,
+      sentById: admin.id,
+      meta: { contractId: contract.id },
+    },
+  });
+
+  if (status !== "SENT") {
+    revalidatePath("/admin/settings");
+    return { error: `Couldn't send the contract: ${error}` };
+  }
+
+  await prisma.employeeContract.update({
+    where: { id: contract.id },
+    data: { sentAt: new Date() },
+  });
+  revalidateContractPages(contract.employeeId, contract.id);
+  return { ok: `Contract sent to ${employee.email} as a PDF.` };
 }
 
 /** Delete an issued contract and go back to the contracts list. */

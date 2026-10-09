@@ -14,7 +14,7 @@ export type NewAccount = {
 };
 
 /** Placeholder addresses the app invents when a person has no real email. */
-function hasRealEmail(email: string): boolean {
+export function hasRealEmail(email: string): boolean {
   return (
     email.includes("@") &&
     !email.endsWith("@ahora.local") &&

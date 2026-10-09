@@ -12,6 +12,8 @@ import {
   updateIssuedContractAction,
 } from "@/lib/actions/issued-contracts";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { SendContractButton } from "@/components/admin/send-contract-button";
+import { hasRealEmail } from "@/lib/email/invite";
 
 const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "");
 const linkBtn =
@@ -41,7 +43,8 @@ export default async function IssuedContractPage({
         contractorAddress: true,
         fileSize: true,
         uploadedAt: true,
-        employee: { select: { name: true } },
+        sentAt: true,
+        employee: { select: { name: true, email: true } },
         previousContract: { select: { id: true, contractStart: true, contractEnd: true } },
         renewals: { select: { id: true, contractStart: true, contractEnd: true } },
       },
@@ -66,11 +69,27 @@ export default async function IssuedContractPage({
               Back
             </Link>
             <a href={`/print/contracts?ids=${contract.id}`} target="_blank" rel="noopener" className={linkBtn}>
-              Print / Save as PDF
+              Print
+            </a>
+            <a href={`/api/contracts/${contract.id}/pdf`} target="_blank" rel="noopener" className={linkBtn}>
+              Download PDF
             </a>
           </>
         }
       />
+
+      <Card>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold">Send to contractor</h2>
+          {contract.sentAt ? <Badge tone="green">Sent</Badge> : <Badge>Not sent</Badge>}
+        </div>
+        <SendContractButton
+          contractId={contract.id}
+          name={contract.employee.name}
+          email={hasRealEmail(contract.employee.email) ? contract.employee.email : null}
+          sentLabel={contract.sentAt ? formatDateTime(contract.sentAt) : null}
+        />
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

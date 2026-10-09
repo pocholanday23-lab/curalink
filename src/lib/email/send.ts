@@ -64,12 +64,16 @@ export async function sendEmail(opts: {
   subject: string;
   text: string;
   html: string;
+  replyTo?: string;
+  attachments?: { filename: string; content: Buffer; contentType: string }[];
 }): Promise<void> {
   await transport().sendMail({
     from: emailFrom(),
     to: opts.to,
+    replyTo: opts.replyTo,
     subject: opts.subject,
     text: opts.text,
     html: opts.html,
+    attachments: opts.attachments,
   });
 }
