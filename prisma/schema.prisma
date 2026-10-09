@@ -141,12 +141,18 @@ model Client {
 }
 
 /**
- * An uploaded signed contract (PDF) for one employee. Fields are extracted
+ * A contract for one employee — either issued from the app's template
+ * (source GENERATED, see below) or an uploaded signed PDF. Fields are extracted
  * from the PDF on upload (best-effort — the org's contracts follow a
  * consistent Term Sheet layout) and can be corrected afterward without
  * re-uploading. The file itself is stored in the row (small PDFs; no blob
  * storage configured for this app).
  */
+enum ContractSource {
+  UPLOADED
+  GENERATED
+}
+
 model EmployeeContract {
   id         String  @id @default(cuid())
   employeeId String
@@ -160,10 +166,30 @@ model EmployeeContract {
   contractStart DateTime? @db.Date
   contractEnd   DateTime? @db.Date
 
+  /**
+   * UPLOADED: a signed PDF someone uploaded (fields extracted from it).
+   * GENERATED: issued from this app's own template (ContractDocument); the
+   * terms on the row are the source of truth, and the file fields stay null
+   * until the signed copy comes back and is attached.
+   */
+  source            ContractSource @default(UPLOADED)
+  serviceFeeUsd     Decimal?       @db.Decimal(12, 2)
+  agreementDate     DateTime?      @db.Date
+  /** Snapshotted at issue time so the document doesn't change if the profile does. */
+  contractorName    String?
+  contractorAddress String?
+  sowNotes          String?
+
+  /** The contract this one renews or amends, if any. */
+  previousContractId String?
+  previousContract   EmployeeContract?  @relation("ContractRenewal", fields: [previousContractId], references: [id], onDelete: SetNull)
+  renewals           EmployeeContract[] @relation("ContractRenewal")
+
+  /** Display name — for GENERATED contracts it's set even before a file is attached. */
   fileName String
-  fileType String @default("application/pdf")
-  fileSize Int
-  fileData Bytes
+  fileType String? @default("application/pdf")
+  fileSize Int?
+  fileData Bytes?
 
   uploadedById String?
   uploadedBy   User?    @relation("EmployeeContractUploadedBy", fields: [uploadedById], references: [id])

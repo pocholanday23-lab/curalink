@@ -9,6 +9,7 @@ import {
   AttendanceIcon,
   CalendarIcon,
   ClientsIcon,
+  ContractIcon,
   HomeIcon,
   PayslipIcon,
   PhFlagIcon,
@@ -38,6 +39,7 @@ const ICONS = {
   reports: ReportsIcon,
   settings: SettingsIcon,
   clients: ClientsIcon,
+  contract: ContractIcon,
 } as const;
 
 export type AhoraIconName = keyof typeof ICONS;

@@ -35,6 +35,8 @@ export default async function EditEmployeePage({
   const editableContracts: EditableContract[] = contracts.map((c) => ({
     id: c.id,
     fileName: c.fileName,
+    issued: c.source === "GENERATED",
+    hasFile: c.fileSize != null,
     uploadedLabel: formatDateTime(c.uploadedAt),
     clientId: c.clientId ?? "",
     billRatePhp: c.billRatePhp?.toString() ?? "",

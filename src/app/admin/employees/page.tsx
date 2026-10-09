@@ -33,6 +33,7 @@ export default async function AdminEmployeesPage({
       id: true,
       employeeId: true,
       fileName: true,
+      fileSize: true,
       uploadedAt: true,
       contractStart: true,
       contractEnd: true,
@@ -48,6 +49,10 @@ export default async function AdminEmployeesPage({
       id: c.id,
       fileName: c.fileName,
       uploadedLabel: formatDateTime(c.uploadedAt),
+      viewUrl:
+        c.fileSize != null
+          ? `/api/contracts/${c.id}/file`
+          : `/print/contracts?ids=${c.id}`,
       rangeLabel:
         c.contractStart || c.contractEnd
           ? `${c.contractStart ? formatDate(c.contractStart) : "?"} – ${

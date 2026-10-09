@@ -18,7 +18,8 @@ export async function GET(
     where: { id },
     select: { fileData: true, fileType: true, fileName: true },
   });
-  if (!contract) {
+  // Issued (GENERATED) contracts have no file until the signed copy is attached.
+  if (!contract || !contract.fileData) {
     return new Response("Not found", { status: 404 });
   }
 

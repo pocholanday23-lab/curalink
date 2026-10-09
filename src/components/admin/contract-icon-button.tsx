@@ -8,6 +8,8 @@ export type ContractListItem = {
   fileName: string;
   uploadedLabel: string;
   rangeLabel: string | null;
+  /** What the viewer shows: the PDF, or the issued contract's document page. */
+  viewUrl: string;
 };
 
 /**
@@ -105,7 +107,7 @@ export function ContractIconButton({
             </ul>
           ) : (
             <iframe
-              src={`/api/contracts/${active.id}/file`}
+              src={active.viewUrl}
               className="min-h-0 flex-1 rounded-md border border-black/10"
               title={active.fileName}
             />

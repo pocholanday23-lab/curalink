@@ -6,6 +6,7 @@ const links: AhoraLink[] = [
   { href: "/admin/employees", label: "Employees", icon: "team" },
   { href: "/admin/attendance", label: "Attendance", icon: "attendance" },
   { href: "/admin/pay-periods", label: "Pay Periods", icon: "calendar" },
+  { href: "/admin/contracts", label: "Contracts", icon: "contract" },
   { href: "/admin/reports", label: "Reports", icon: "reports" },
   { href: "/admin/settings", label: "Admin", icon: "settings" },
 ];

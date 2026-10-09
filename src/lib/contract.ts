@@ -2,6 +2,8 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { getCompanySettings } from "@/lib/company";
 
+export type ContractFee = { amount: number; currency: "PHP" | "USD" };
+
 export type ContractData = {
   companyName: string;
   companyAddress: string | null;
@@ -14,8 +16,11 @@ export type ContractData = {
   agreementDate: Date;
   engagementStart: Date;
   engagementEnd: Date | null;
-  /** PHP only — the contract never states a USD figure. */
-  serviceFeePhp: number | null;
+  /**
+   * Monthly service fee. Onboarding contracts state PHP; contracts issued
+   * from /admin/contracts state the USD compensation.
+   */
+  serviceFee: ContractFee | null;
   sowNotes: string | null;
 };
 
@@ -59,10 +64,100 @@ export async function getContractData(
     agreementDate: invite.confirmedAt,
     engagementStart: invite.engagementStart ?? invite.confirmedAt,
     engagementEnd: invite.engagementEnd,
-    serviceFeePhp:
+    serviceFee:
       employee.profile?.salaryPhp != null
-        ? Number(employee.profile.salaryPhp)
+        ? { amount: Number(employee.profile.salaryPhp), currency: "PHP" }
         : null,
     sowNotes: invite.sowNotes,
+  };
+}
+
+/**
+ * Unsaved draft of a contract that would be issued — for previewing terms
+ * before clicking Issue. Mirrors what issueContractsAction would store.
+ */
+export async function getDraftContractData(draft: {
+  employeeId: string;
+  clientId: string | null;
+  start: Date;
+  end: Date | null;
+  agreementDate: Date;
+  serviceFeeUsd: number | null;
+  previousContractId: string | null;
+  sowNotes?: string | null;
+}): Promise<ContractData | null> {
+  const [company, employee, client, previous] = await Promise.all([
+    getCompanySettings(),
+    prisma.user.findUnique({
+      where: { id: draft.employeeId },
+      include: { profile: { select: { homeAddress: true } } },
+    }),
+    draft.clientId
+      ? prisma.client.findUnique({ where: { id: draft.clientId } })
+      : null,
+    draft.previousContractId
+      ? prisma.employeeContract.findFirst({
+          where: { id: draft.previousContractId, employeeId: draft.employeeId },
+          select: { sowNotes: true },
+        })
+      : null,
+  ]);
+  if (!employee) return null;
+
+  return {
+    companyName: company.name,
+    companyAddress: company.payslipAddress,
+    signatureUrl: company.signatureUrl,
+    contractorName: employee.name,
+    contractorAddress: employee.profile?.homeAddress ?? null,
+    endClientName: client?.name ?? null,
+    endClientAddress: client?.address ?? null,
+    projectName: null,
+    agreementDate: draft.agreementDate,
+    engagementStart: draft.start,
+    engagementEnd: draft.end,
+    serviceFee:
+      draft.serviceFeeUsd != null
+        ? { amount: draft.serviceFeeUsd, currency: "USD" }
+        : null,
+    sowNotes: draft.sowNotes ?? previous?.sowNotes ?? null,
+  };
+}
+
+/**
+ * Render data for a contract issued from /admin/contracts (source
+ * GENERATED). Terms come from the contract row itself, not the live
+ * profile, so the document stays what was issued.
+ */
+export async function getIssuedContractData(
+  contractId: string
+): Promise<ContractData | null> {
+  const [company, contract] = await Promise.all([
+    getCompanySettings(),
+    prisma.employeeContract.findUnique({
+      where: { id: contractId },
+      include: { employee: true, client: true },
+    }),
+  ]);
+  if (!contract || contract.source !== "GENERATED") return null;
+  if (!contract.contractStart) return null;
+
+  return {
+    companyName: company.name,
+    companyAddress: company.payslipAddress,
+    signatureUrl: company.signatureUrl,
+    contractorName: contract.contractorName ?? contract.employee.name,
+    contractorAddress: contract.contractorAddress,
+    endClientName: contract.client?.name ?? null,
+    endClientAddress: contract.client?.address ?? null,
+    projectName: null,
+    agreementDate: contract.agreementDate ?? contract.uploadedAt,
+    engagementStart: contract.contractStart,
+    engagementEnd: contract.contractEnd,
+    serviceFee:
+      contract.serviceFeeUsd != null
+        ? { amount: Number(contract.serviceFeeUsd), currency: "USD" }
+        : null,
+    sowNotes: contract.sowNotes,
   };
 }

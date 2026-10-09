@@ -9,6 +9,8 @@ const ROLE_HOME: Record<string, string> = {
 
 const ROLE_PREFIXES: [string, string[]][] = [
   ["/admin", ["ADMIN"]],
+  // Chrome-less printable documents (issued contracts) — admin only.
+  ["/print", ["ADMIN"]],
   ["/manager", ["MANAGER"]],
   // Managers are also paid staff, so they share the employee self-service area.
   ["/employee", ["EMPLOYEE", "MANAGER"]],

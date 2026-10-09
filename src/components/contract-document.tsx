@@ -51,7 +51,7 @@ export function ContractDocument({ data }: { data: ContractData }) {
     agreementDate,
     engagementStart,
     engagementEnd,
-    serviceFeePhp,
+    serviceFee: fee,
     sowNotes,
   } = data;
 
@@ -63,11 +63,9 @@ export function ContractDocument({ data }: { data: ContractData }) {
         engagementStart
       )}, continuing until earlier terminated under this Agreement`;
 
-  // PHP only — the contract never states a USD figure.
-  const serviceFee =
-    serviceFeePhp != null
-      ? `₱${money(serviceFeePhp)} per month, subject to the applicable Statement of Work`
-      : "To be confirmed, subject to the applicable Statement of Work";
+  const serviceFee = fee
+    ? `${fee.currency === "USD" ? "US$" : "₱"}${money(fee.amount)} per month, subject to the applicable Statement of Work`
+    : "To be confirmed, subject to the applicable Statement of Work";
 
   return (
     <div className="mx-auto max-w-3xl bg-white p-6 text-sm leading-relaxed text-black sm:p-10 print:max-w-none print:p-0">

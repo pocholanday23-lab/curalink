@@ -12,6 +12,9 @@ import {
 export type EditableContract = {
   id: string;
   fileName: string;
+  /** Issued from the app's template — terms are managed on /admin/contracts/[id]. */
+  issued: boolean;
+  hasFile: boolean;
   uploadedLabel: string;
   clientId: string;
   billRatePhp: string;
@@ -41,13 +44,21 @@ export function ContractManager({
           {contracts.length} contract{contracts.length === 1 ? "" : "s"}{" "}
           uploaded
         </span>
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => uploadRef.current?.showModal()}
-        >
-          Upload contract
-        </Button>
+        <div className="flex gap-2">
+          <a
+            href={`/admin/contracts/new?employeeId=${employeeId}`}
+            className="inline-flex items-center rounded-md bg-[var(--ahora-chrome)] px-4 py-2 text-sm font-medium text-white hover:bg-[#163d24]"
+          >
+            Issue new contract
+          </a>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => uploadRef.current?.showModal()}
+          >
+            Upload contract
+          </Button>
+        </div>
       </div>
 
       {contracts.length > 0 && (
@@ -109,6 +120,26 @@ function ContractRow({
     ContractActionState,
     FormData
   >(updateContractFieldsAction.bind(null, contract.id), undefined);
+
+  if (contract.issued) {
+    return (
+      <li className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-black/10 p-4">
+        <div className="flex flex-col">
+          <span className="text-sm font-medium">{contract.fileName}</span>
+          <span className="text-xs text-neutral-600">
+            Issued {contract.uploadedLabel} ·{" "}
+            {contract.hasFile ? "signed copy attached" : "awaiting signature"}
+          </span>
+        </div>
+        <a
+          href={`/admin/contracts/${contract.id}`}
+          className="text-sm font-medium underline underline-offset-2"
+        >
+          Open
+        </a>
+      </li>
+    );
+  }
 
   return (
     <li className="rounded-lg border border-black/10 p-4">
