@@ -5,14 +5,17 @@ import { Badge, Card, PageHeader, Table, Td, Th } from "@/components/ui";
 import { PeriodSelect } from "@/components/period-select";
 import { formatDate, formatDateRange } from "@/lib/format";
 import { formatMoneyPhp } from "@/lib/hr";
+import { DirectoryStatusFilter } from "@/components/directory-status-filter";
+import { parseStatusFilter } from "@/lib/status-filter";
 
 export default async function ReportsPayrollPage({
   searchParams,
 }: {
-  searchParams: Promise<{ payPeriodId?: string }>;
+  searchParams: Promise<{ payPeriodId?: string; status?: string }>;
 }) {
   await requireUser("ADMIN");
-  const { payPeriodId } = await searchParams;
+  const { payPeriodId, status: statusParam } = await searchParams;
+  const status = parseStatusFilter(statusParam);
 
   const periods = await prisma.payPeriod.findMany({
     orderBy: { startDate: "desc" },
@@ -69,7 +72,7 @@ export default async function ReportsPayrollPage({
     );
   }
 
-  const report = await computePayrollForPeriod(selected.id);
+  const report = await computePayrollForPeriod(selected.id, { status });
 
   return (
     <div className="flex flex-col gap-6">
@@ -82,7 +85,9 @@ export default async function ReportsPayrollPage({
           {report.workingDaysMonth}
         </p>
         <a
-          href={`/admin/reports/payroll/export?payPeriodId=${selected.id}`}
+          href={`/admin/reports/payroll/export?payPeriodId=${selected.id}${
+            status === "all" ? "" : `&status=${status}`
+          }`}
           className="font-medium underline underline-offset-2"
         >
           Export CSV
@@ -100,6 +105,7 @@ export default async function ReportsPayrollPage({
       )}
 
       <Card className="p-0">
+        <DirectoryStatusFilter value={status} keepParams={["payPeriodId"]} />
         <Table>
           <thead>
             <tr>
@@ -115,6 +121,13 @@ export default async function ReportsPayrollPage({
             </tr>
           </thead>
           <tbody>
+            {report.rows.length === 0 && (
+              <tr>
+                <Td colSpan={9} className="text-center text-black/50">
+                  No {status === "all" ? "" : `${status} `}employees in this pay period.
+                </Td>
+              </tr>
+            )}
             {report.rows.map((r) => (
               <tr
                 key={r.employeeId}
@@ -122,6 +135,11 @@ export default async function ReportsPayrollPage({
               >
                 <Td>
                   {r.employeeName}
+                  {!r.active && (
+                    <span className="ml-2">
+                      <Badge>inactive</Badge>
+                    </span>
+                  )}
                   {r.monthlySalary != null && !r.hasAttendance && (
                     <span className="ml-2">
                       <Badge tone="amber">no attendance</Badge>

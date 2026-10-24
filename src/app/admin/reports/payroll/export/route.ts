@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { computePayrollForPeriod } from "@/lib/payroll";
+import { parseStatusFilter } from "@/lib/status-filter";
 
 function csvEscape(value: string) {
   if (/[",\n]/.test(value)) {
@@ -23,7 +24,9 @@ export async function GET(request: NextRequest) {
     return new Response("Forbidden", { status: 403 });
   }
 
-  const payPeriodId = new URL(request.url).searchParams.get("payPeriodId");
+  const searchParams = new URL(request.url).searchParams;
+  const payPeriodId = searchParams.get("payPeriodId");
+  const status = parseStatusFilter(searchParams.get("status") ?? undefined);
   if (!payPeriodId) {
     return new Response("Missing payPeriodId", { status: 400 });
   }
@@ -42,11 +45,12 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const report = await computePayrollForPeriod(payPeriodId);
+  const report = await computePayrollForPeriod(payPeriodId, { status });
 
   const rows: string[][] = [
     [
       "Employee",
+      "Status",
       "Monthly salary (PHP)",
       "Present",
       "Absent",
@@ -61,6 +65,7 @@ export async function GET(request: NextRequest) {
   for (const r of report.rows) {
     rows.push([
       r.employeeName,
+      r.active ? "Active" : "Inactive",
       r.monthlySalary != null ? r.monthlySalary.toFixed(2) : "",
       String(r.present),
       String(r.absent),
@@ -74,6 +79,7 @@ export async function GET(request: NextRequest) {
   }
   rows.push([
     "TOTAL",
+    "",
     "",
     String(report.totals.present),
     String(report.totals.absent),
@@ -91,7 +97,7 @@ export async function GET(request: NextRequest) {
   return new Response(toCsv(rows), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="payroll-${start}_${end}.csv"`,
+      "Content-Disposition": `attachment; filename="payroll-${start}_${end}${status === "all" ? "" : `-${status}`}.csv"`,
     },
   });
 }

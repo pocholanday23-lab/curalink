@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { tallyAttendance } from "@/lib/attendance-derive";
 import { weekdaysBetween, workingDaysInMonthOf } from "@/lib/working-days";
+import type { StatusFilter } from "@/lib/status-filter";
 
 export class PayPeriodNotClosedError extends Error {
   constructor() {
@@ -12,6 +13,7 @@ export class PayPeriodNotClosedError extends Error {
 export type PayrollRow = {
   employeeId: string;
   employeeName: string;
+  active: boolean;
   monthlySalary: number | null; // PHP
   present: number;
   absent: number;
@@ -60,7 +62,7 @@ function round2(n: number) {
  */
 export async function computePayrollForPeriod(
   payPeriodId: string,
-  options: { allowOpen?: boolean } = {}
+  options: { allowOpen?: boolean; status?: StatusFilter } = {}
 ): Promise<PayrollReport> {
   const period = await prisma.payPeriod.findUniqueOrThrow({
     where: { id: payPeriodId },
@@ -100,8 +102,12 @@ export async function computePayrollForPeriod(
 
   // Currently-active people always show; inactive people only show if they
   // actually had attendance in this period (otherwise they were never part
-  // of it — e.g. someone still mid-onboarding).
+  // of it — e.g. someone still mid-onboarding). The optional status filter
+  // then narrows that to currently active or inactive people.
+  const status = options.status ?? "all";
   const people = allPeople.filter((p) => {
+    if (status === "active" && !p.active) return false;
+    if (status === "inactive" && p.active) return false;
     if (p.active) return true;
     const t = tally.get(p.id);
     return !!t && t.present + t.absent > 0;
@@ -142,6 +148,7 @@ export async function computePayrollForPeriod(
     return {
       employeeId: p.id,
       employeeName: p.name,
+      active: p.active,
       monthlySalary,
       present: t.present,
       absent: t.absent,

@@ -1,14 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Field, Select } from "@/components/ui";
 import type { StatusFilter } from "@/lib/status-filter";
 
-/** Applies the status filter as soon as the dropdown changes — no button. */
-export function DirectoryStatusFilter({ value }: { value: StatusFilter }) {
+/**
+ * Applies the status filter as soon as the dropdown changes — no button.
+ * `keepParams` lists other query params (e.g. payPeriodId) to carry over.
+ */
+export function DirectoryStatusFilter({
+  value,
+  keepParams = [],
+}: {
+  value: StatusFilter;
+  keepParams?: string[];
+}) {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [selected, setSelected] = useState<StatusFilter>(value);
 
   return (
@@ -21,7 +31,14 @@ export function DirectoryStatusFilter({ value }: { value: StatusFilter }) {
           onChange={(e) => {
             const next = e.target.value as StatusFilter;
             setSelected(next);
-            router.replace(next === "all" ? pathname : `${pathname}?status=${next}`);
+            const params = new URLSearchParams();
+            for (const key of keepParams) {
+              const v = searchParams.get(key);
+              if (v != null) params.set(key, v);
+            }
+            if (next !== "all") params.set("status", next);
+            const qs = params.toString();
+            router.replace(qs ? `${pathname}?${qs}` : pathname);
           }}
         >
           <option value="all">All</option>
