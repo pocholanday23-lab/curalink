@@ -91,7 +91,7 @@ export function AssignmentForm({
       </Field>
 
       <div className="grid grid-cols-2 gap-4">
-        <Field label="Pay rate ($/hr)" htmlFor="payRate">
+        <Field label="Pay rate (PHP / month)" htmlFor="payRate">
           <Input
             id="payRate"
             name="payRate"
@@ -102,7 +102,7 @@ export function AssignmentForm({
             defaultValue={defaultValues?.payRate}
           />
         </Field>
-        <Field label="Bill rate ($/hr)" htmlFor="billRate">
+        <Field label="Bill rate (USD / month)" htmlFor="billRate">
           <Input
             id="billRate"
             name="billRate"

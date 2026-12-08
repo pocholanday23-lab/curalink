@@ -14,6 +14,7 @@ import {
   Th,
 } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { formatMoneyPhp } from "@/lib/hr";
 import type { AssignmentActionState } from "@/lib/actions/assignments";
 
 type EmployeeOption = { id: string; name: string };
@@ -66,8 +67,8 @@ export function ClientAssignments({
               >
                 <Td>{a.employeeName}</Td>
                 <Td>{a.projectName ?? "—"}</Td>
-                <Td>{formatCurrency(a.payRate)}/h</Td>
-                <Td>{formatCurrency(a.billRate)}/h</Td>
+                <Td>{formatMoneyPhp(a.payRate)}/mo</Td>
+                <Td>{formatCurrency(a.billRate)}/mo</Td>
                 <Td>{formatDate(a.startDate)}</Td>
                 <Td>
                   <Badge tone={a.active ? "green" : "neutral"}>
@@ -115,7 +116,7 @@ export function ClientAssignments({
           <Field label="Project name (optional)" htmlFor="projectName">
             <Input id="projectName" name="projectName" />
           </Field>
-          <Field label="Pay rate ($/hr)" htmlFor="payRate">
+          <Field label="Pay rate (PHP / month)" htmlFor="payRate">
             <Input
               id="payRate"
               name="payRate"
@@ -125,7 +126,7 @@ export function ClientAssignments({
               defaultValue="0"
             />
           </Field>
-          <Field label="Bill rate ($/hr)" htmlFor="billRate">
+          <Field label="Bill rate (USD / month)" htmlFor="billRate">
             <Input
               id="billRate"
               name="billRate"
