@@ -20,6 +20,7 @@ export default async function EditClientPage({
       where: { id },
       include: {
         assignments: {
+          where: { employee: { active: true } },
           include: { employee: { select: { name: true } } },
           orderBy: [{ active: "desc" }, { startDate: "desc" }],
         },

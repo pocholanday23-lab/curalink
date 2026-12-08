@@ -33,6 +33,9 @@ export default async function SettingsPage() {
     getCompanySettings(),
     prisma.client.findMany({ orderBy: { name: "asc" } }),
     prisma.assignment.findMany({
+      // Inactive employees (resigned/let go) are hidden; their assignments stay
+      // on record for historical reports.
+      where: { employee: { active: true } },
       include: { employee: true, client: true },
       orderBy: [{ active: "desc" }, { startDate: "desc" }],
     }),
