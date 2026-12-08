@@ -6,6 +6,7 @@ import { Badge, Button, PageHeader } from "@/components/ui";
 import { ProfileView } from "@/components/profile-view";
 import { USER_PROFILE_INCLUDE, toViewUser } from "@/lib/profile-mappers";
 import { setEmployeeActiveAction } from "@/lib/actions/hr";
+import { SetPasswordButton } from "@/components/set-password-button";
 
 export default async function ManagerDirectoryProfilePage({
   params,
@@ -34,6 +35,7 @@ export default async function ManagerDirectoryProfilePage({
             <Link href={`/manager/directory/${user.id}/edit`}>
               <Button variant="secondary">Edit</Button>
             </Link>
+            <SetPasswordButton employeeId={user.id} />
             <form
               action={setEmployeeActiveAction.bind(null, user.id, !user.active)}
             >

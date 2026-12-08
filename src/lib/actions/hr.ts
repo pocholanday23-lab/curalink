@@ -244,6 +244,49 @@ export async function setEmployeeActiveAction(
   revalidatePath("/admin/assignments");
 }
 
+export type SetPasswordState = { error?: string; ok?: boolean } | undefined;
+
+/**
+ * Set another user's password. Admins may set anyone's except another
+ * admin's; managers only their own reports'. Nobody uses this on themselves
+ * (that's what Change password is for).
+ */
+export async function setEmployeePasswordAction(
+  id: string,
+  _prevState: SetPasswordState,
+  formData: FormData
+): Promise<SetPasswordState> {
+  const actor = await requireUser("ADMIN", "MANAGER");
+
+  const target = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true, role: true, managerId: true },
+  });
+  if (
+    !target ||
+    target.id === actor.id ||
+    target.role === "ADMIN" ||
+    (actor.role === "MANAGER" && target.managerId !== actor.id)
+  ) {
+    return { error: "You can't set this user's password." };
+  }
+
+  const password = String(formData.get("password") ?? "");
+  if (password.length < 8) {
+    return { error: "Password must be at least 8 characters." };
+  }
+
+  await prisma.user.update({
+    where: { id },
+    data: {
+      passwordHash: await bcrypt.hash(password, 10),
+      mustChangePassword: formData.get("mustChange") === "on",
+    },
+  });
+
+  return { ok: true };
+}
+
 /* ------------------------------------------------------------------ */
 /*  Bulk upload from an Excel workbook                                 */
 /* ------------------------------------------------------------------ */
