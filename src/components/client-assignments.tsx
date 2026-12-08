@@ -76,11 +76,10 @@ export function ClientAssignments({
                   </Badge>
                 </Td>
                 <Td>
-                  <Link
-                    href={`/admin/assignments/${a.id}/edit`}
-                    className="font-medium underline underline-offset-2"
-                  >
-                    Edit
+                  <Link href={`/admin/assignments/${a.id}/edit`}>
+                    <Button variant="secondary" className="px-3 py-1 text-xs">
+                      Edit
+                    </Button>
                   </Link>
                 </Td>
               </tr>
