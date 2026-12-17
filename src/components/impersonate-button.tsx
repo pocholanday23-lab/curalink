@@ -5,9 +5,11 @@ import { Button } from "@/components/ui";
 export function ImpersonateButton({
   employeeId,
   disabled,
+  label = "Log in as",
 }: {
   employeeId: string;
   disabled?: boolean;
+  label?: string;
 }) {
   return (
     <Button
@@ -19,7 +21,7 @@ export function ImpersonateButton({
       }
       className="px-3 py-1 text-xs"
     >
-      Log in as
+      {label}
     </Button>
   );
 }

@@ -5,6 +5,7 @@ import { Badge, Button, PageHeader, Table, Td, Th } from "@/components/ui";
 import { CompanySettingsForm } from "@/components/company-settings-form";
 import { CutoffConfigForm } from "@/components/cutoff-config-form";
 import { OnboardingInviteForm } from "@/components/onboarding-invite-form";
+import { ImpersonateButton } from "@/components/impersonate-button";
 import { SettingsBox } from "@/components/admin/settings-box";
 import { getCompanySettings } from "@/lib/company";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
@@ -31,7 +32,16 @@ export default async function SettingsPage() {
     emailLogs,
   ] = await Promise.all([
     getCompanySettings(),
-    prisma.client.findMany({ orderBy: { name: "asc" } }),
+    prisma.client.findMany({
+      orderBy: { name: "asc" },
+      include: {
+        logins: {
+          where: { role: "CLIENT", active: true },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true },
+        },
+      },
+    }),
     prisma.assignment.findMany({
       // Inactive employees (resigned/let go) are hidden; their assignments stay
       // on record for historical reports.
@@ -135,12 +145,22 @@ export default async function SettingsPage() {
                       </Badge>
                     </Td>
                     <Td>
-                      <Link
-                        href={`/admin/clients/${c.id}/edit`}
-                        className="font-medium underline underline-offset-2"
-                      >
-                        Edit
-                      </Link>
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        {c.logins.map((l) => (
+                          <ImpersonateButton
+                            key={l.id}
+                            employeeId={l.id}
+                            label={
+                              c.logins.length > 1 ? `Log in as ${l.name}` : undefined
+                            }
+                          />
+                        ))}
+                        <Link href={`/admin/clients/${c.id}/edit`}>
+                          <Button variant="secondary" className="px-3 py-1 text-xs">
+                            Edit
+                          </Button>
+                        </Link>
+                      </div>
                     </Td>
                   </tr>
                 ))}
