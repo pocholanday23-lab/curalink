@@ -25,7 +25,7 @@ export default async function ClientReportsPage() {
               Date of employment, contract dates and bill rate.
             </p>
             <div className="mt-3">
-              <Badge>{employees.length} active</Badge>
+              <Badge>{employees.filter((e) => e.active).length} active</Badge>
             </div>
           </Card>
         </Link>

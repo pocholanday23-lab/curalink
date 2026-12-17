@@ -7,13 +7,17 @@ import type { StatusFilter } from "@/lib/status-filter";
 
 /**
  * Applies the status filter as soon as the dropdown changes — no button.
+ * `defaultStatus` is what the page shows with no ?status= in the URL, and must
+ * match what it passes to parseStatusFilter.
  * `keepParams` lists other query params (e.g. payPeriodId) to carry over.
  */
 export function DirectoryStatusFilter({
   value,
+  defaultStatus = "all",
   keepParams = [],
 }: {
   value: StatusFilter;
+  defaultStatus?: StatusFilter;
   keepParams?: string[];
 }) {
   const router = useRouter();
@@ -36,7 +40,7 @@ export function DirectoryStatusFilter({
               const v = searchParams.get(key);
               if (v != null) params.set(key, v);
             }
-            if (next !== "all") params.set("status", next);
+            if (next !== defaultStatus) params.set("status", next);
             const qs = params.toString();
             router.replace(qs ? `${pathname}?${qs}` : pathname);
           }}

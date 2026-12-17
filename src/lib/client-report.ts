@@ -5,6 +5,8 @@ import { todayIso } from "@/lib/contract-renewals";
 export type ClientReportRow = {
   employeeId: string;
   name: string;
+  /** Employed and currently assigned to this client. */
+  active: boolean;
   employmentDate: Date | null;
   contractStart: Date | null;
   contractEnd: Date | null;
@@ -12,7 +14,8 @@ export type ClientReportRow = {
 };
 
 /**
- * Active people currently assigned to a client, with their contract dates.
+ * Everyone who is or was assigned to a client, with their contract dates.
+ * People still being onboarded (not yet activated) are left out.
  * Shown to the client itself, so it selects names, dates and the USD bill
  * rate only: never add pay rates, salaries or contact details here.
  *
@@ -25,14 +28,15 @@ export async function getClientReport(
   const today = new Date(todayIso());
   const people = await prisma.user.findMany({
     where: {
-      active: true,
       role: { in: ["EMPLOYEE", "MANAGER"] },
-      assignments: { some: { clientId, active: true } },
+      assignments: { some: { clientId } },
+      NOT: { onboardingInviteResult: { is: { activatedAt: null } } },
     },
     orderBy: { name: "asc" },
     select: {
       id: true,
       name: true,
+      active: true,
       assignments: {
         orderBy: { startDate: "desc" },
         select: {
@@ -70,17 +74,19 @@ export async function getClientReport(
         .map((a) => a.startDate),
     ].sort((a, b) => a.getTime() - b.getTime());
 
-    const assignment = p.assignments.find(
-      (a) => a.active && a.clientId === clientId
-    );
+    const here = p.assignments.filter((a) => a.clientId === clientId);
+    const currentAssignment = here.find((a) => a.active);
+    // Former staff show their last rate; 0 means it was never filled in.
+    const billRate = Number((currentAssignment ?? here[0])?.billRate ?? 0);
 
     return {
       employeeId: p.id,
       name: p.name,
+      active: p.active && currentAssignment != null,
       employmentDate: starts[0] ?? null,
       contractStart: current?.start ?? null,
       contractEnd: current?.end ?? null,
-      billRateUsd: assignment ? Number(assignment.billRate) : null,
+      billRateUsd: billRate > 0 ? billRate : null,
     };
   });
 }

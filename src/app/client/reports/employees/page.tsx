@@ -1,26 +1,41 @@
 import { requireClient } from "@/lib/client-account";
 import { getClientReport } from "@/lib/client-report";
 import { formatCurrency, formatDate } from "@/lib/format";
-import { PageHeader, Table, Td, Th } from "@/components/ui";
+import { parseStatusFilter } from "@/lib/status-filter";
+import { DirectoryStatusFilter } from "@/components/directory-status-filter";
+import { Badge, PageHeader, Table, Td, Th } from "@/components/ui";
 import { PrintButton } from "@/components/print-button";
 
-export default async function ClientEmployeesPage() {
+export default async function ClientEmployeesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
   const client = await requireClient();
-  const rows = await getClientReport(client.id);
+  const status = parseStatusFilter((await searchParams).status, "active");
+  const rows = (await getClientReport(client.id)).filter(
+    (r) => status === "all" || r.active === (status === "active")
+  );
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Employees"
-        description={`${client.name} · ${rows.length} active employee${
+        description={`${client.name} · ${rows.length} ${
+          status === "all" ? "" : `${status} `
+        }employee${
           rows.length === 1 ? "" : "s"
         } · as of ${formatDate(new Date())}`}
         actions={<PrintButton />}
       />
+      <div className="print:hidden">
+        <DirectoryStatusFilter value={status} defaultStatus="active" />
+      </div>
       <Table>
         <thead>
           <tr>
             <Th>Employee name</Th>
+            <Th>Status</Th>
             <Th>Date of employment</Th>
             <Th>Contract start</Th>
             <Th>Contract end</Th>
@@ -30,14 +45,19 @@ export default async function ClientEmployeesPage() {
         <tbody>
           {rows.length === 0 && (
             <tr>
-              <Td colSpan={5} className="text-black/50">
-                No active employees.
+              <Td colSpan={6} className="text-black/50">
+                No {status === "all" ? "" : `${status} `}employees.
               </Td>
             </tr>
           )}
           {rows.map((r) => (
             <tr key={r.employeeId} className="border-t border-black/5">
               <Td>{r.name}</Td>
+              <Td>
+                <Badge tone={r.active ? "green" : "neutral"}>
+                  {r.active ? "Active" : "Inactive"}
+                </Badge>
+              </Td>
               <Td>{r.employmentDate ? formatDate(r.employmentDate) : "—"}</Td>
               <Td>{r.contractStart ? formatDate(r.contractStart) : "—"}</Td>
               <Td>{r.contractEnd ? formatDate(r.contractEnd) : "—"}</Td>

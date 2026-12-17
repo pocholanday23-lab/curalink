@@ -85,8 +85,8 @@ export default async function EditClientPage({
         <div>
           <h2 className="text-sm font-semibold">Client access</h2>
           <p className="text-sm text-black/60">
-            Logins for people at {client.name}. They only see their active
-            employees (name, date of employment, contract dates and USD bill
+            Logins for people at {client.name}. They only see their current
+            and past employees (name, status, date of employment, contract dates and USD bill
             rate) and the invoices you upload for them.
           </p>
         </div>
