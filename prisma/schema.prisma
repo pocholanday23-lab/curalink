@@ -392,6 +392,8 @@ model UploadedInvoice {
   dueDate     DateTime?     @db.Date
   amountUsd   Decimal       @db.Decimal(14, 2)
   status      InvoiceStatus @default(UNPAID)
+  /// When payment arrived. Only set while status is PAID.
+  paidDate    DateTime?     @db.Date
   fileName    String
   fileData    Bytes
   uploadedAt  DateTime      @default(now())

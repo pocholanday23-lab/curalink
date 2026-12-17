@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
-import type { InvoiceStatus } from "@/generated/prisma/client";
 
 export type UploadInvoiceState = { error?: string; ok?: string } | undefined;
 
@@ -59,6 +58,8 @@ export async function uploadInvoiceAction(
     return { error: `Invoice ${number} is already uploaded for ${client.name}.` };
   }
 
+  const paidDate = parseDate(formData.get("paidDate"));
+
   await prisma.uploadedInvoice.create({
     data: {
       clientId,
@@ -66,7 +67,9 @@ export async function uploadInvoiceAction(
       invoiceDate,
       dueDate: parseDate(formData.get("dueDate")),
       amountUsd,
-      status: formData.get("status") === "PAID" ? "PAID" : "UNPAID",
+      // A paid date means paid; blank means still unpaid.
+      status: paidDate ? "PAID" : "UNPAID",
+      paidDate,
       fileName: file.name || "invoice.pdf",
       fileData,
     },
@@ -76,12 +79,17 @@ export async function uploadInvoiceAction(
   return { ok: `Invoice ${number} uploaded. ${client.name} can see it now.` };
 }
 
-export async function setInvoiceStatusAction(
+/** Set the date an invoice was paid; clearing the date marks it unpaid. */
+export async function setInvoicePaidDateAction(
   id: string,
-  status: InvoiceStatus
+  formData: FormData
 ): Promise<void> {
   await requireUser("ADMIN");
-  await prisma.uploadedInvoice.update({ where: { id }, data: { status } });
+  const paidDate = parseDate(formData.get("paidDate"));
+  await prisma.uploadedInvoice.update({
+    where: { id },
+    data: { paidDate, status: paidDate ? "PAID" : "UNPAID" },
+  });
   revalidateInvoices();
 }
 

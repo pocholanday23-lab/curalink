@@ -21,13 +21,14 @@ export default async function ClientInvoicesPage() {
             <Th>Due</Th>
             <Th>Amount (USD)</Th>
             <Th>Status</Th>
+            <Th>Paid on</Th>
             <Th />
           </tr>
         </thead>
         <tbody>
           {invoices.length === 0 && (
             <tr>
-              <Td colSpan={6} className="text-black/50">
+              <Td colSpan={7} className="text-black/50">
                 No invoices yet.
               </Td>
             </tr>
@@ -43,6 +44,7 @@ export default async function ClientInvoicesPage() {
                   {i.displayStatus}
                 </Badge>
               </Td>
+              <Td>{i.paidDate ? formatDate(i.paidDate) : "—"}</Td>
               <Td>
                 <a
                   href={`/api/invoices/${i.id}/file`}

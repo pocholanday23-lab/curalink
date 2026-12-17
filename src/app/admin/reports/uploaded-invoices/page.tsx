@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
-import { setInvoiceStatusAction } from "@/lib/actions/uploaded-invoices";
+import { setInvoicePaidDateAction } from "@/lib/actions/uploaded-invoices";
 import {
   INVOICE_STATUS_TONE,
   listUploadedInvoices,
@@ -8,7 +8,7 @@ import {
 import { formatCurrency, formatDate } from "@/lib/format";
 import { DeleteInvoiceButton } from "@/components/admin/delete-invoice-button";
 import { UploadInvoiceForm } from "@/components/admin/upload-invoice-form";
-import { Badge, Button, Card, PageHeader, Table, Td, Th } from "@/components/ui";
+import { Badge, Button, Card, Input, PageHeader, Table, Td, Th } from "@/components/ui";
 
 export default async function UploadedInvoicesPage() {
   await requireUser("ADMIN");
@@ -25,7 +25,7 @@ export default async function UploadedInvoicesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Invoices shared with clients"
-        description="Each client sees only its own invoices. Employees and managers can't see any. Unpaid invoices show as overdue after their due date."
+        description="Each client sees only its own invoices. Employees and managers can't see any. To mark one paid, set its Paid on date; clear the date to mark it unpaid."
       />
       <Card>
         <UploadInvoiceForm clients={clients} />
@@ -39,13 +39,14 @@ export default async function UploadedInvoicesPage() {
             <Th>Due</Th>
             <Th>Amount (USD)</Th>
             <Th>Status</Th>
+            <Th>Paid on</Th>
             <Th />
           </tr>
         </thead>
         <tbody>
           {invoices.length === 0 && (
             <tr>
-              <Td colSpan={7} className="text-black/50">
+              <Td colSpan={8} className="text-black/50">
                 No invoices uploaded yet.
               </Td>
             </tr>
@@ -63,6 +64,27 @@ export default async function UploadedInvoicesPage() {
                 </Badge>
               </Td>
               <Td>
+                <form
+                  action={setInvoicePaidDateAction.bind(null, i.id)}
+                  className="flex items-center gap-2"
+                >
+                  <Input
+                    key={i.paidDate?.toISOString() ?? "unpaid"}
+                    name="paidDate"
+                    type="date"
+                    aria-label={`Paid date for ${i.number}`}
+                    defaultValue={i.paidDate?.toISOString().slice(0, 10) ?? ""}
+                  />
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    className="px-3 py-1 text-xs"
+                  >
+                    Save
+                  </Button>
+                </form>
+              </Td>
+              <Td>
                 <div className="flex items-center gap-2">
                   <a
                     href={`/api/invoices/${i.id}/file`}
@@ -72,21 +94,6 @@ export default async function UploadedInvoicesPage() {
                   >
                     View
                   </a>
-                  <form
-                    action={setInvoiceStatusAction.bind(
-                      null,
-                      i.id,
-                      i.status === "PAID" ? "UNPAID" : "PAID"
-                    )}
-                  >
-                    <Button
-                      type="submit"
-                      variant="secondary"
-                      className="px-3 py-1 text-xs"
-                    >
-                      {i.status === "PAID" ? "Mark unpaid" : "Mark paid"}
-                    </Button>
-                  </form>
                   <DeleteInvoiceButton id={i.id} number={i.number} />
                 </div>
               </Td>

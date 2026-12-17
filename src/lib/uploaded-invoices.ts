@@ -23,6 +23,7 @@ export async function listUploadedInvoices(clientId?: string) {
       dueDate: true,
       amountUsd: true,
       status: true,
+      paidDate: true,
       client: { select: { name: true } },
     },
   });

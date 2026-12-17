@@ -41,11 +41,8 @@ export function UploadInvoiceForm({
         <Field label="Due date (optional)" htmlFor="dueDate">
           <Input id="dueDate" name="dueDate" type="date" />
         </Field>
-        <Field label="Status" htmlFor="status">
-          <Select id="status" name="status" defaultValue="UNPAID">
-            <option value="UNPAID">Unpaid</option>
-            <option value="PAID">Paid</option>
-          </Select>
+        <Field label="Paid on (blank if unpaid)" htmlFor="paidDate">
+          <Input id="paidDate" name="paidDate" type="date" />
         </Field>
       </div>
       <Field label="Invoice PDF" htmlFor="file">
