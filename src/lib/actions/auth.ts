@@ -10,11 +10,22 @@ export async function loginAction(
   _prevState: string | undefined,
   formData: FormData
 ) {
+  // Send first-time users straight to the password page. Going via "/" relies on
+  // the proxy redirecting there, which a Server Action redirect doesn't follow:
+  // the login form stays on screen as if the sign-in had failed.
+  const username = String(formData.get("username") ?? "")
+    .trim()
+    .toLowerCase();
+  const account = await prisma.user.findUnique({
+    where: { username },
+    select: { mustChangePassword: true },
+  });
+
   try {
     await signIn("credentials", {
-      username: formData.get("username"),
+      username,
       password: formData.get("password"),
-      redirectTo: "/",
+      redirectTo: account?.mustChangePassword ? "/change-password" : "/",
     });
   } catch (error) {
     if (error instanceof AuthError) {
