@@ -3,6 +3,7 @@ import { getClientReport } from "@/lib/client-report";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { parseStatusFilter } from "@/lib/status-filter";
 import { DirectoryStatusFilter } from "@/components/directory-status-filter";
+import { BackLink } from "@/components/back-link";
 import { Badge, PageHeader, Table, Td, Th } from "@/components/ui";
 import { PrintButton } from "@/components/print-button";
 
@@ -18,7 +19,8 @@ export default async function ClientEmployeesPage({
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div>
+      <BackLink href="/client/reports" label="Back to Reports" />
       <PageHeader
         title="Employees"
         description={`${client.name} · ${rows.length} ${
@@ -26,11 +28,13 @@ export default async function ClientEmployeesPage({
         }employee${
           rows.length === 1 ? "" : "s"
         } · as of ${formatDate(new Date())}`}
-        actions={<PrintButton />}
+        actions={
+          <>
+            <DirectoryStatusFilter value={status} defaultStatus="active" inline />
+            <PrintButton />
+          </>
+        }
       />
-      <div className="print:hidden">
-        <DirectoryStatusFilter value={status} defaultStatus="active" />
-      </div>
       <Table>
         <thead>
           <tr>

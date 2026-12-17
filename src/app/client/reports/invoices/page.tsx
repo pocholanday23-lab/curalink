@@ -4,6 +4,7 @@ import {
   listUploadedInvoices,
 } from "@/lib/uploaded-invoices";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { BackLink } from "@/components/back-link";
 import { Badge, PageHeader, Table, Td, Th } from "@/components/ui";
 
 export default async function ClientInvoicesPage() {
@@ -11,7 +12,8 @@ export default async function ClientInvoicesPage() {
   const invoices = await listUploadedInvoices(client.id);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div>
+      <BackLink href="/client/reports" label="Back to Reports" />
       <PageHeader title="Invoices" description={client.name} />
       <Table>
         <thead>
