@@ -160,7 +160,7 @@ export async function updateEmployeeWithProfileAction(
   const actor = await requireUser("ADMIN", "MANAGER");
 
   const target = await prisma.user.findUnique({ where: { id } });
-  if (!target) {
+  if (!target || target.role === "CLIENT") {
     return { error: "Employee not found." };
   }
   if (actor.role === "MANAGER" && target.managerId !== actor.id) {
@@ -242,6 +242,7 @@ export async function setEmployeeActiveAction(
   revalidatePath(`/manager/directory/${id}`);
   revalidatePath("/admin/settings");
   revalidatePath("/admin/assignments");
+  revalidatePath("/admin/clients/[id]/edit", "page");
 }
 
 export type SetPasswordState = { error?: string; ok?: boolean } | undefined;

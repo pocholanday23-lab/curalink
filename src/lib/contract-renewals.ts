@@ -48,7 +48,7 @@ export async function getRenewalCandidates(
 ): Promise<RenewalCandidate[]> {
   const asOf = new Date(asOfIso);
   const users = await prisma.user.findMany({
-    where: { active: true, role: { not: "ADMIN" } },
+    where: { active: true, role: { in: ["EMPLOYEE", "MANAGER"] } },
     orderBy: { name: "asc" },
     include: {
       profile: { select: { salaryUsd: true } },

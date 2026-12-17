@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { Card, PageHeader } from "@/components/ui";
 import { ClientForm } from "@/components/client-form";
+import { ClientAccess } from "@/components/admin/client-access";
 import { ClientAssignments } from "@/components/client-assignments";
 import { updateClientAction } from "@/lib/actions/clients";
 import { createAssignmentForClientAction } from "@/lib/actions/assignments";
@@ -19,6 +20,11 @@ export default async function EditClientPage({
     prisma.client.findUnique({
       where: { id },
       include: {
+        logins: {
+          where: { role: "CLIENT" },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true, username: true, email: true, active: true },
+        },
         assignments: {
           where: { employee: { active: true } },
           include: { employee: { select: { name: true } } },
@@ -73,6 +79,18 @@ export default async function EditClientPage({
             active: a.active,
           }))}
         />
+      </Card>
+
+      <Card className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-sm font-semibold">Client access</h2>
+          <p className="text-sm text-black/60">
+            Logins for people at {client.name}. They only see their active
+            employees (name, date of employment, contract dates and USD bill
+            rate) and the invoices you upload for them.
+          </p>
+        </div>
+        <ClientAccess clientId={id} logins={client.logins} />
       </Card>
     </div>
   );

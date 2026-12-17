@@ -30,7 +30,7 @@ export default async function EditEmployeePage({
     }),
   ]);
 
-  if (!employee) notFound();
+  if (!employee || employee.role === "CLIENT") notFound();
 
   const editableContracts: EditableContract[] = contracts.map((c) => ({
     id: c.id,

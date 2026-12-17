@@ -78,3 +78,46 @@ export async function sendAccountInvites(
     console.error("sendAccountInvites failed", err);
   }
 }
+
+/**
+ * Emails a client contact their report-only login. Returns whether it was
+ * sent; never throws, and logs the outcome to EmailLog like staff invites.
+ */
+export async function sendClientInvite(
+  account: NewAccount,
+  password: string,
+  sentById: string
+): Promise<boolean> {
+  try {
+    const company = await getCompanySettings();
+    const mail = inviteEmail({
+      companyName: company.name,
+      loginUrl: `${appUrl()}/login`,
+      recipientName: account.name,
+      username: account.username,
+      password,
+      purpose: "view your team's contract dates and your invoices",
+    });
+    let error: string | undefined;
+    try {
+      await sendEmail({ to: account.email, ...mail });
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err);
+    }
+    await prisma.emailLog.create({
+      data: {
+        kind: "ACCOUNT_INVITE",
+        recipientId: account.id,
+        recipientEmail: account.email,
+        subject: mail.subject,
+        status: error ? "FAILED" : "SENT",
+        error,
+        sentById,
+      },
+    });
+    return !error;
+  } catch (err) {
+    console.error("sendClientInvite failed", err);
+    return false;
+  }
+}

@@ -60,8 +60,17 @@ export function inviteEmail(opts: {
   username: string;
   /** Present only when the account still has the default password. */
   password?: string;
+  /** What the portal is for, completing "... portal, where you can". */
+  purpose?: string;
 }): BuiltEmail {
-  const { companyName, loginUrl, recipientName, username, password } = opts;
+  const {
+    companyName,
+    loginUrl,
+    recipientName,
+    username,
+    password,
+    purpose = "clock in and out, view your payslips, and keep your profile up to date",
+  } = opts;
   const first = recipientName.split(" ")[0] || recipientName;
   const subject = `Your ${companyName} account is ready`;
 
@@ -71,7 +80,7 @@ export function inviteEmail(opts: {
 
   const text = `Hi ${first},
 
-An account has been created for you on the ${companyName} HR portal, where you can clock in and out, view your payslips, and keep your profile up to date.
+An account has been created for you on the ${companyName} HR portal, where you can ${purpose}.
 
 ${credsText}
 
@@ -100,7 +109,7 @@ Sign in here: ${loginUrl}
     `<p style="margin:0 0 12px;">Hi ${esc(first)},</p>
      <p style="margin:0 0 12px;">An account has been created for you on the ${esc(
        companyName
-     )} HR portal, where you can clock in and out, view your payslips, and keep your profile up to date.</p>
+     )} HR portal, where you can ${esc(purpose)}.</p>
      ${credsHtml}
      ${button(loginUrl, "Sign in to the HR portal")}
      <p style="margin:0;color:#6b7280;font-size:13px;">Or paste this link into your browser:<br><a href="${esc(

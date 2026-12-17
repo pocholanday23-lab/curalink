@@ -23,6 +23,8 @@ export default async function AdminEmployeesPage({
   const sp = await searchParams;
 
   const employees = await prisma.user.findMany({
+    // Client logins are managed on the client's own page.
+    where: { role: { not: "CLIENT" } },
     include: { manager: true },
     orderBy: { name: "asc" },
   });

@@ -20,7 +20,7 @@ export default async function AdminEmployeeProfilePage({
     where: { id },
     include: USER_PROFILE_INCLUDE,
   });
-  if (!user) notFound();
+  if (!user || user.role === "CLIENT") notFound();
 
   return (
     <div className="flex flex-col gap-6">

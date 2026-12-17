@@ -19,6 +19,11 @@ const sections = [
     body: "Build a client invoice from payroll actuals plus manual adjustments. Renders the company layout and prints to PDF.",
   },
   {
+    href: "/admin/reports/uploaded-invoices",
+    title: "Invoices shared with clients",
+    body: "Upload invoice PDFs for a client and track whether they are paid. Visible only to admins and that client.",
+  },
+  {
     href: "/admin/reports/time-log",
     title: "Time log",
     body: "Clock in / out entries for a pay period, filterable by employee.",

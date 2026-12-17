@@ -14,6 +14,8 @@ enum Role {
   EMPLOYEE
   MANAGER
   ADMIN
+  /// Someone at a client company: can only see that client's reports.
+  CLIENT
 }
 
 enum MaritalStatus {
@@ -71,6 +73,10 @@ model User {
   manager   User?   @relation("ManagerToEmployees", fields: [managerId], references: [id])
   reports   User[]  @relation("ManagerToEmployees")
 
+  /// Set only for role CLIENT: the company whose reports this login can see.
+  clientId String?
+  client   Client? @relation(fields: [clientId], references: [id])
+
   profile EmployeeProfile?
 
   assignments       Assignment[]
@@ -87,6 +93,7 @@ model User {
   onboardingInvitesActivated OnboardingInvite[] @relation("OnboardingInviteActivatedBy")
 
   @@index([managerId])
+  @@index([clientId])
 }
 
 model EmployeeProfile {
@@ -139,6 +146,8 @@ model Client {
   assignments       Assignment[]
   clientInvoices    ClientInvoice[]
   employeeContracts EmployeeContract[]
+  logins            User[]
+  uploadedInvoices  UploadedInvoice[]
 }
 
 /**
@@ -362,4 +371,30 @@ model ClientInvoice {
   updatedAt         DateTime  @updatedAt
 
   @@index([clientId])
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PAID
+}
+
+/**
+ * An invoice PDF an admin shares with a client. Separate from ClientInvoice,
+ * which is built line by line in the app. "Overdue" isn't stored: it is an
+ * UNPAID invoice past its due date.
+ */
+model UploadedInvoice {
+  id          String        @id @default(cuid())
+  clientId    String
+  client      Client        @relation(fields: [clientId], references: [id])
+  number      String
+  invoiceDate DateTime      @db.Date
+  dueDate     DateTime?     @db.Date
+  amountUsd   Decimal       @db.Decimal(14, 2)
+  status      InvoiceStatus @default(UNPAID)
+  fileName    String
+  fileData    Bytes
+  uploadedAt  DateTime      @default(now())
+
+  @@unique([clientId, number])
 }

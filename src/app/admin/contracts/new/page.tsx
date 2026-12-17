@@ -23,7 +23,7 @@ export default async function NewContractPage({
 
   const [users, clients, from] = await Promise.all([
     prisma.user.findMany({
-      where: { active: true, role: { not: "ADMIN" } },
+      where: { active: true, role: { in: ["EMPLOYEE", "MANAGER"] } },
       orderBy: { name: "asc" },
       select: {
         id: true,
