@@ -63,9 +63,11 @@ export function ClientAccess({
         <div className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-900">
           <p>
             Login created for {created.name}.{" "}
-            {created.emailed
+            {created.emailStatus === "sent"
               ? `The details were emailed to ${created.email}.`
-              : "The email could not be sent, so pass these details on yourself."}
+              : created.emailStatus === "failed"
+                ? "The email could not be sent, so pass these details on yourself."
+                : "Nothing was emailed. Pass these details on when you're ready."}
           </p>
           <p className="mt-1">
             Username: <strong>{created.username}</strong> · Temporary password:{" "}
@@ -88,8 +90,12 @@ export function ClientAccess({
         <Field label="Email" htmlFor="accessEmail">
           <Input id="accessEmail" name="email" type="email" required />
         </Field>
+        <label className="flex items-center gap-2 text-sm text-neutral-700">
+          <input type="checkbox" name="sendEmail" />
+          Email the login details to them now
+        </label>
         <Button type="submit" disabled={pending} className="self-start">
-          {pending ? "Creating..." : "Create login and send email"}
+          {pending ? "Creating..." : "Create login"}
         </Button>
       </form>
     </div>

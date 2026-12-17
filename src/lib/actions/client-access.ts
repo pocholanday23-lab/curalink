@@ -16,12 +16,12 @@ export type ClientAccessState =
         email: string;
         username: string;
         password: string;
-        emailed: boolean;
+        emailStatus: "sent" | "failed" | "skipped";
       };
     }
   | undefined;
 
-/** Create a report-only login for someone at a client and email it to them. */
+/** Create a report-only login for someone at a client emailing it only if asked to. */
 export async function createClientLoginAction(
   clientId: string,
   _prevState: ClientAccessState,
@@ -58,10 +58,21 @@ export async function createClientLoginAction(
     },
   });
 
-  const emailed = await sendClientInvite(user, password, admin.id);
+  const emailStatus =
+    formData.get("sendEmail") !== "on"
+      ? "skipped"
+      : (await sendClientInvite(user, password, admin.id))
+        ? "sent"
+        : "failed";
 
   revalidatePath(`/admin/clients/${clientId}/edit`);
   return {
-    created: { name: user.name, email, username: user.username, password, emailed },
+    created: {
+      name: user.name,
+      email,
+      username: user.username,
+      password,
+      emailStatus,
+    },
   };
 }
